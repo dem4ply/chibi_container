@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import unittest
-from unittest.mock import patch, Mock
+from unittest.mock import patch
 from chibi.file.temp import Chibi_temp_path
 from chibi_container.liver import Liver
 from chibi_command.common import Ping
@@ -12,6 +12,16 @@ class Test_liver( Liver ):
     user = 'cls_user'
     host = 'localhost'
 
+    provision_scripts = [
+        "some_scripts.sh"
+    ]
+
+
+class Test_liver_provision( Test_liver ):
+    provision_scripts = [
+        "some_scripts2.sh"
+    ]
+
 
 class Test_liver_class_level( unittest.TestCase ):
     def setUp( self ):
@@ -21,20 +31,20 @@ class Test_liver_class_level( unittest.TestCase ):
         result = Test_liver.status()
         self.assertIsInstance( result, bool )
         self.assertFalse( result )
-        #self.assertLessEqual( result, 0.5, "El lag esta cabron con localhost" )
+        # self.assertLessEqual(
+        #     result, 0.5, "El lag esta cabron con localhost" )
 
     @patch( 'chibi_command.ssh.Ssh.run' )
     def test_attach_should_run_ssh( self, run_mock ):
         Test_liver.attach()
         run_mock.assert_called()
-        #self.assertIsInstance( result, int )
+        # self.assertIsInstance( result, int )
 
     def test_user_should_be_cls_user( self ):
         self.assertEqual( Test_liver.user, "cls_user" )
 
     def test_host_should_be_instance_host( self ):
         self.assertEqual( Test_liver.host, "localhost" )
-
 
     def test_ssh_should_have_cls_user( self ):
         ssh = Test_liver.ssh
@@ -64,13 +74,13 @@ class Test_liver_instance_level( unittest.TestCase ):
 
     @patch( 'chibi_command.common.Ping.run' )
     def test_attach_should_run_ssh( self, ping_run ):
-        result = self.liver.status()
+        self.liver.status()
         ping_run.assert_called_once_with( self.liver.host )
 
     @patch( 'chibi_command.common.Ping.run' )
     def test_property_ping_should_return_ping_result( self, ping_run ):
         ping_run.result_value = self.ping_localhost
-        result = self.liver.ping()
+        self.liver.ping()
         ping_run.assert_called_once_with( self.liver.host )
 
     def test_ssh_should_have_instance_user( self ):
