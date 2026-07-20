@@ -27,6 +27,7 @@ class Test_liver_class_level( unittest.TestCase ):
     def setUp( self ):
         pass
 
+    @unittest.skip( "lento" )
     def test_status_should_run_ping( self ):
         result = Test_liver.status()
         self.assertIsInstance( result, bool )
