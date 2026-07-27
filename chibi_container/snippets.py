@@ -1,5 +1,6 @@
 from chibi.config import configuration
 from chibi.file import Chibi_path
+from chibi_command.script import Bash, Python
 
 
 def build_share_folder():
@@ -20,3 +21,10 @@ def build_share_folder():
     if not share_data.exists:
         share_data.mkdir()
     return share_data
+
+
+def prepare_scripts( script ):
+    script = Chibi_path( script )
+    if script.extension == '.py':
+        return Python( script )
+    return Bash( script )
