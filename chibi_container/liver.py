@@ -5,9 +5,10 @@ from chibi_command.ssh import Ssh
 from chibi.file import Chibi_path
 from chibi_command.rsync import Rsync
 from chibi_hybrid import Class_property
-from chibi_command.common import Ping
 from chibi_hybrid import Chibi_hybrid
+from chibi_command.common import Ping
 from chibi_donkey.donkey import Donkey
+from chibi_container.snippets import prepare_scripts
 
 
 logger = logging.getLogger( 'chibi_container.liver' )
@@ -32,11 +33,11 @@ class Liver( Container ):
 
     @Chibi_hybrid
     def attach( cls ):
-        return cls.ssh.run()
+        return cls.ssh
 
     @attach.instancemethod
     def attach( self ):
-        return self.ssh.run()
+        return self.ssh
 
     @Chibi_hybrid
     def status( cls ):
@@ -56,9 +57,16 @@ class Liver( Container ):
 
     @Chibi_hybrid
     def provision( cls ):
+        missing = []
         for k, v in cls.missing_files.items():
             if v:
-                raise NotImplementedError( f"faltan archivos de {k} {v}" )
+                for script_name in v:
+                    msg = f"no existe el {k}: '{script_name}'"
+                    missing.append( msg )
+                    logger.error( msg )
+                # raise NotImplementedError( f"faltan archivos de {k} {v}" )
+        if missing:
+            raise FileNotFoundError( missing[0] )
         user_host = f"{cls.user}@{cls.host}:"
         target = Chibi_path( cls.provision_target )
 
@@ -72,6 +80,31 @@ class Liver( Container ):
 
     @provision.instancemethod
     def provision( self ):
+        raise NotImplementedError
+
+    @classmethod
+    def attach_script( cls, script, *args ):
+        attach = cls.attach()
+        """
+        for k, v in cls.env_vars.items():
+            attach.set_var( k, v )
+        """
+        command = prepare_scripts( script )
+        attach.append( command )
+        return attach.run()
+        # return attach.run( command, cls.script_folder + script, *args )
+
+    @Chibi_hybrid
+    def run_scripts( cls ):
+        donkey = Donkey( '/' )
+        scripts = donkey.compress( cls.scripts )
+        target = Chibi_path( cls.provision_target )
+
+        for new_name, script in scripts.items():
+            cls.attach_script( target + new_name )
+
+    @run_scripts.instancemethod
+    def run_scripts( self ):
         raise NotImplementedError
 
     @Chibi_hybrid
@@ -88,7 +121,30 @@ class Liver( Container ):
 
     @Class_property
     def ssh( cls ):
-        return Ssh( user=cls.user, host=cls.host )
+        try:
+            ssh_port = cls.ssh_port
+        except AttributeError as e:
+            if e.obj == cls:
+                ssh_port = 22
+            else:
+                raise
+        try:
+            identity_file = cls.identity_file
+        except AttributeError as e:
+            if e.obj == cls:
+                identity_file = None
+            else:
+                raise
+
+        if ssh_port and ssh_port != 22:
+            result = Ssh( user=cls.user, host=cls.host, port=ssh_port )
+        else:
+            result = Ssh( user=cls.user, host=cls.host )
+
+        if identity_file is not None:
+            result.identity_file = identity_file
+
+        return result
 
     @ssh.instance
     def ssh( self ):
@@ -98,14 +154,15 @@ class Liver( Container ):
 
     @Class_property
     def rsync( cls ):
-        result = Rsync.clone_dir().human().verbose().ssh( cls.ssh )
+        result = Rsync.clone_dir().mkdir().human().verbose().ssh( cls.ssh )
         return result
 
     @rsync.instance
     def rsync( self ):
-        result = Rsync.clone_dir().human().verbose().ssh( self.ssh )
+        result = Rsync.clone_dir().mkdir().human().verbose().ssh( self.ssh )
         return result
 
     @Chibi_hybrid
     def sync( cls, path, destiny ):
-        cls.rsync.run( path, destiny )
+        rsync = cls.rsync
+        rsync.run( path, destiny )

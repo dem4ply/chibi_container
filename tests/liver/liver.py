@@ -5,6 +5,7 @@ from unittest.mock import patch
 from chibi.file.temp import Chibi_temp_path
 from chibi_container.liver import Liver
 from chibi_command.common import Ping
+from chibi_command.ssh import Ssh
 
 
 class Test_liver( Liver ):
@@ -36,10 +37,16 @@ class Test_liver_class_level( unittest.TestCase ):
         #     result, 0.5, "El lag esta cabron con localhost" )
 
     @patch( 'chibi_command.ssh.Ssh.run' )
-    def test_attach_should_run_ssh( self, run_mock ):
+    def test_attach_should_not_run_ssh( self, run_mock ):
         Test_liver.attach()
-        run_mock.assert_called()
+        run_mock.assert_not_called()
+        # run_mock.assert_called()
         # self.assertIsInstance( result, int )
+
+    @patch( 'chibi_command.ssh.Ssh.run' )
+    def test_attach_should_return_ssh_command( self, run_mock ):
+        attach = Test_liver.attach()
+        self.assertIsInstance( attach, Ssh )
 
     def test_user_should_be_cls_user( self ):
         self.assertEqual( Test_liver.user, "cls_user" )
@@ -100,6 +107,44 @@ class Test_liver_instance_level_identity_file( unittest.TestCase ):
         self.liver = Liver(
             host="instance_localhost", user="instance_user",
             identity_file=self.identity_folder )
+
+    def test_ssh_should_have_instance_host( self ):
+        ssh = self.liver.ssh
+        self.assertEqual( ssh.identity_file, self.identity_folder )
+
+
+class Test_liver_class_level_ssh_port( unittest.TestCase ):
+    def setUp( self ):
+        super().setUp()
+
+        class Test_liver_port( Liver ):
+            name = 'test_container_liver'
+            user = 'cls_user'
+            host = 'localhost'
+            ssh_port = 2222
+
+        self.container = Test_liver_port
+
+    def test_when_port_should_be_addded_when_use_ssh( self ):
+        ssh = self.container.ssh
+        preview = ssh.preview()
+        self.assertIn( '-p 2222', preview )
+
+
+class Test_liver_class_level_identity_file( unittest.TestCase ):
+    def setUp( self ):
+        super().setUp()
+
+        self.temp_folder = Chibi_temp_path()
+        self.identity_folder = self.temp_folder.temp_file()
+
+        class Test_liver_identity( Liver ):
+            name = 'test_container_liver'
+            user = 'cls_user'
+            host = 'localhost'
+            identity_file = self.identity_folder
+
+        self.liver = Test_liver_identity
 
     def test_ssh_should_have_instance_host( self ):
         ssh = self.liver.ssh

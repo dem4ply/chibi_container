@@ -1,13 +1,13 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import unittest
-from unittest.mock import Mock, patch
-from chibi_container import Container
+from unittest.mock import patch
+
 from chibi.file import Chibi_path
 from chibi.file.temp import Chibi_temp_path
-from chibi_container.helper import Scripts_container
-from chibi_container.snippets import build_share_folder, prepare_scripts
 from chibi_command.script import Bash, Python
+
+from chibi_container.snippets import build_share_folder, prepare_scripts
 
 
 class Test_build_share_folder( unittest.TestCase ):
@@ -23,7 +23,7 @@ class Test_build_share_folder( unittest.TestCase ):
         self.assertTrue( exists.assert_called_once() )
 
     @patch( "chibi.config.configuration" )
-    def test_mkdir_if_folder_not_existss( self, config ):
+    def test_if_not_exists_create_a_new_folder( self, config ):
         config.chibi_container.home = self.folder
         self.assertTrue( self.folder.is_empty )
         result = build_share_folder()

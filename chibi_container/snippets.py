@@ -16,7 +16,6 @@ def build_share_folder():
         else:
             share_data = home_root + '.share/local/chibi_container'
 
-
     share_data += 'qemu'
     if not share_data.exists:
         share_data.mkdir()
