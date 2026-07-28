@@ -78,6 +78,16 @@ class Liver( Container ):
                 full_target = f"{user_host}{target + new_name}"
             cls.sync( script, full_target )
 
+        if cls.provision_folders:
+            for provision_folder, path in cls.provision_folders.items():
+                if not path.exists:
+                    raise FileExistsError(
+                        f"el provision folder '{provision_folder}' no existe en "
+                        f"'{path}'"
+                    )
+                full_target = f"{user_host}{target + provision_folder }/"
+                cls.sync( f"{path}/", full_target )
+
     @provision.instancemethod
     def provision( self ):
         raise NotImplementedError
@@ -92,16 +102,17 @@ class Liver( Container ):
         command = prepare_scripts( script )
         attach.append( command )
         return attach.run()
-        # return attach.run( command, cls.script_folder + script, *args )
 
     @Chibi_hybrid
-    def run_scripts( cls ):
+    def run_scripts( cls, scripts=None ):
+        if scripts is None:
+            scripts = cls.scripts
         donkey = Donkey( '/' )
-        scripts = donkey.compress( cls.scripts )
+        scripts = donkey.compress( scripts )
         target = Chibi_path( cls.provision_target )
 
         for new_name, script in scripts.items():
-            cls.attach_script( target + new_name )
+            cls.attach_script( target + script )
 
     @run_scripts.instancemethod
     def run_scripts( self ):
@@ -154,12 +165,16 @@ class Liver( Container ):
 
     @Class_property
     def rsync( cls ):
-        result = Rsync.clone_dir().mkdir().human().verbose().ssh( cls.ssh )
+        result = Rsync.clone_dir().mkdir().human().verbose()
+        result.exclude( 'venv' )
+        result.ssh( cls.ssh )
         return result
 
     @rsync.instance
     def rsync( self ):
-        result = Rsync.clone_dir().mkdir().human().verbose().ssh( self.ssh )
+        result = Rsync.clone_dir().mkdir().human().verbose()
+        result.exclude( 'venv' )
+        result.ssh( self.ssh )
         return result
 
     @Chibi_hybrid

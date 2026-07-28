@@ -4,6 +4,7 @@ import sys
 from chibi.config import default_file_load
 from chibi.file import Chibi_path
 from chibi_argsparser.common import Chibi_args
+from chibi_command import Command
 from rich import box
 from rich.console import Console
 from rich.table import Table
@@ -62,6 +63,12 @@ def build_args():
     parser.command.attach.help = "hace un attach al contenedor"
     parser.command.attach.container.help = "nombre del contenedor"
     parser.command.attach.container.required = True
+
+    parser.command.run.help = "ejecuta un comando"
+    parser.command.run.container.help = "nombre del contenedor"
+    parser.command.run.container.required = True
+    parser.command.run.str_command.help = "commando a ejecutar"
+    parser.command.run.str_command.required = True
 
     return parser()
 
@@ -160,7 +167,7 @@ def run_provision( args ):
     if container.exists:
         if container.is_running:
             container.provision()
-            container.run_scripts()
+            container.run_scripts( container.provision_scripts )
         else:
             logger.info( f"el contenedor {name} no esta ejecutandose" )
 
@@ -170,6 +177,15 @@ def run_print( args ):
     container = get_container( name )
     console.print( container.container_file )
     console.print( container.config )
+
+
+def run_commmand( args ):
+    name = args.container
+    command = Command( args.str_command )
+    container = get_container( name )
+    attach = container.attach()
+    attach.append( command )
+    attach.run()
 
 
 def run_ping( args ):
@@ -184,7 +200,7 @@ def run_ping( args ):
 def run_attach( args ):
     name = args.container
     container = get_container( name )
-    container.attach()
+    container.attach().run()
 
 
 def main():
@@ -205,6 +221,8 @@ def main():
         run_ping( args )
     elif args.command.attach:
         run_attach( args )
+    elif args.command.run:
+        run_commmand( args )
     else:
         raise NotImplementedError( f"{args}" )
     return 0

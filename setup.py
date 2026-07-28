@@ -31,6 +31,11 @@ setup(
 
     ],
     description="libreria para mantener y crear contenedores y servidores",
+    entry_points={
+        'console_scripts': [
+            'chibi_container=chibi_container.cli:main',
+        ],
+    },
     install_requires=requirements,
     license="WTFPL",
     long_description=readme + '\n\n' + history,

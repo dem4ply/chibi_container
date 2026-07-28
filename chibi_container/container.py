@@ -9,16 +9,15 @@ class Container_meta( type ):
     def __new__( cls, clsname, bases, clsdict ):
         clsobj = super().__new__( cls, clsname, bases, clsdict )
 
-        """
         if isinstance( clsobj.provision_folders, dict ):
             for k, v in clsobj.provision_folders.items():
                 clsobj.provision_folders[k] = Chibi_path( v )
-        """
 
         containers = list(
             filter( lambda x: issubclass( x, Container ), bases ) )
 
-        cls.set_scripts( clsobj, containers )
+        cls.set_scripts( clsobj, containers, 'scripts' )
+        cls.set_scripts( clsobj, containers, 'provision_scripts' )
 
         names = list( c.name for c in containers )
         equal_names = ( clsobj.name == name for name in names )
@@ -28,26 +27,36 @@ class Container_meta( type ):
         return clsobj
 
     @classmethod
-    def set_scripts( cls, cls_obj, containers ):
+    def set_scripts( cls, cls_obj, containers, target ):
         containers_with_scripts = list(
-            filter( lambda x: x.scripts, containers ) )
+            filter( lambda x: getattr( x, target ), containers ) )
 
-        scripts = Chibi_atlas()
+        target_result = Chibi_atlas()
 
         for container in containers_with_scripts:
-            for k, v in container.scripts.items():
+            for k, v in getattr( container, target ).items():
                 if isinstance( v, dict ):
-                    cls._inner_script( scripts[ k ], v )
+                    cls._inner_script( target_result[ k ], v )
                 else:
-                    scripts[ k ] = Chibi_path( v )
+                    target_result[ k ] = Chibi_path( v )
 
-        if cls_obj.scripts:
-            for k, v in cls_obj.scripts.items():
-                if isinstance( v, dict ):
-                    cls._inner_script( scripts[ k ], v )
-                else:
-                    scripts[ k ] = Chibi_path( v )
-        cls_obj.scripts = scripts
+        if getattr( cls_obj, target ):
+            cls_scripts = getattr( cls_obj, target )
+            if isinstance( cls_scripts, list ):
+                for v in cls_scripts:
+                    if isinstance( v, dict ):
+                        cls._inner_script( target_result[ k ], v )
+                    else:
+                        v_path = Chibi_path( v )
+                        k = v_path.base_name
+                        target_result[ k ] = v_path
+            if isinstance( cls_scripts, dict ):
+                for k, v in cls_scripts.items():
+                    if isinstance( v, dict ):
+                        cls._inner_script( target_result[ k ], v )
+                    else:
+                        target_result[ k ] = Chibi_path( v )
+        setattr( cls_obj, target, target_result )
 
     @classmethod
     def _inner_script( cls, current_scripts, v ):
@@ -82,6 +91,9 @@ class Container( metaclass=Container_meta ):
     scripts = None
     status_scripts = None
     extra_hosts = None
+
+    provision_scripts = None
+    provision_folders = None
 
     def __init__( self, *args, **kw ):
         self._args = args
