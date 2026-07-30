@@ -19,6 +19,7 @@ class Qemu( Liver ):
     memory = 2048
     create_iso = None
     drives = None
+    cpu = None
 
     @Class_property
     def exists( cls ):
@@ -174,6 +175,8 @@ class Qemu( Liver ):
     def build_common_up_command( cls ):
         cls.validate_init_params()
         command = cls.qemu_command()
+        if cls.cpu:
+            command = command.smp( cls.cpu )
         command = command.memory( cls.memory )
 
         ssh_port = cls.get_forward_ssh_port()
